@@ -1,0 +1,94 @@
+# nodus-jupyter — Claude instructions
+
+## What this is, and where it sits
+
+A Jupyter kernel for `.nd` code (`NodusKernel`, an `ipykernel` `Kernel` subclass), for
+JupyterLab, Jupyter Notebook and VS Code notebooks. Published to **PyPI** as
+`nodus-jupyter`; `python -m nodus_jupyter install` writes the `nodus` kernelspec,
+`python -m nodus_jupyter run -f <connection file>` is what Jupyter launches.
+
+- It depends on **`nodus-lang>=4.0.0`**, `ipykernel>=6.0` and `jupyter-client>=7.0`.
+  The language lives at `C:\dev\Coding Language` (repo `Masterplanner25/Nodus`); its
+  `CLAUDE.md` is the authority on the runtime and `.nd` syntax.
+- It uses **nodus-lang internals, not the embedding API**: `ModuleLoader.compile_only`,
+  `nodus.compiler.compiler.normalize_bytecode` and a bare `nodus.vm.vm.VM`, imported
+  inside `_run_cell`. A refactor of any of them breaks this kernel with no public API
+  having changed.
+- It is a **registered dependent**: nodus-lang's release Gate 10a runs this suite
+  (`tools/nodus_lang_dependents.json` there).
+- Working notes: `docs/ecosystem/COMPANION_REPOS.md` § nodus-jupyter in the language repo.
+
+## How a cell runs (read before changing `kernel.py`)
+
+Every cell **re-compiles and re-runs every earlier successful cell** as a prefix, then a
+sentinel `print`, then the new cell, and returns only the output after the sentinel. That
+is how functions from earlier cells stay callable without rewriting bytecode addresses.
+Consequences: earlier cells' side effects run again on every cell, and a cell that
+raised is not added to the session.
+
+The VM is constructed with **no limits** (no `max_frames`, `max_steps` or deadline, and
+no call to nodus-lang's `configure_vm_limits()`). An infinite loop is recoverable with
+Jupyter's interrupt; **runaway recursion is not**, and kills the kernel. That is open
+issue #1.
+
+`language_version` in `kernel.py` is the literal `"4.0"` and is not derived from the
+installed nodus-lang.
+
+## Running and testing
+
+```powershell
+cd C:\dev\nodus-jupyter
+PYTHONPATH="C:/dev/Coding Language/src" "C:/dev/Coding Language/.venv/Scripts/python.exe" -m pytest -q
+```
+
+The unit tests need `ipykernel` installed, and build a `NodusKernel` with
+`__new__` to skip its ZMQ setup, so they exercise `_run_cell`, completion and inspection,
+not the wire protocol.
+
+`live_test.py` (repo root, not collected by pytest) drives a real kernel through
+`jupyter_client` using the installed **`nodus` kernelspec**:
+
+```powershell
+& "C:/dev/Coding Language/.venv/Scripts/python.exe" live_test.py
+```
+
+On this machine that kernelspec (`%APPDATA%\jupyter\kernels\nodus`) launches
+`C:\dev\Coding Language\.venv\Scripts\python.exe -m nodus_jupyter`, and **nodus-jupyter
+is not installed in that venv**. Both the tests and `live_test.py` work only because they
+run from the repo root, which puts `nodus_jupyter` on the path; started from anywhere else
+(a notebook in another directory), the kernel fails to import. `pip install -e .` into
+`.venv` would fix that.
+
+**There is no CI in this repo.** A local run, and Gate 10a at each nodus-lang release,
+are the only checks. Ruff is not configured and not clean (unused names in the tests and
+`live_test.py`).
+
+## Version: two places
+
+`pyproject.toml` (`version =`) and `nodus_jupyter/__init__.py` (`__version__`, which
+`kernel.py` reports as `implementation_version`). Nothing tests that they agree.
+
+## Release
+
+1. Bump both version places; run the suite and `live_test.py`.
+2. PR to `master` and merge it.
+3. Clear `dist/`, then `python -m build` from a clean tree and
+   `python -m twine check dist/*`.
+4. `python -m twine upload dist/nodus_jupyter-X.Y.Z*` (account-scoped token in
+   `~/.pypirc`). **Never write a token into any file in any repo.**
+5. Tag `vX.Y.Z` and create the GitHub release **only after** the upload succeeds.
+6. `pip install nodus-jupyter==X.Y.Z` in a fresh venv to confirm. PyPI's JSON API and
+   simple index lag for minutes after an upload; that is not a failed upload.
+
+## Repo mechanics
+
+- **Default branch is `master`.** It is not protected, but changes still go through a
+  PR; the user merges. Commit with the
+  `Co-Authored-By: Claude <model you are running> <noreply@anthropic.com>` trailer.
+- A commit or PR body with `fix`/`close`/`resolve` before `#N` closes issue N on merge,
+  even after "not". Only use them for issues the change resolves. Here `#1` is this
+  repo's recursion issue; a nodus-lang issue needs `Masterplanner25/Nodus#N`.
+- There is no `CHANGELOG.md`.
+- `Session Handoff Summary.md` at the root is gitignored: local notes on where work
+  stopped, replaced each session, never committed.
+- Write files containing backslashes with the editor tools, not shell heredocs.
