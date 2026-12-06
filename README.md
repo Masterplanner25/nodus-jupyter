@@ -13,18 +13,25 @@ python -m nodus_jupyter install
 
 Then start Jupyter and select **Nodus** from the kernel list.
 
+`install` writes a kernelspec named `nodus` whose command is the Python that ran
+`install` (`<that python> -m nodus_jupyter run -f {connection_file}`), so run it with
+the interpreter that has `nodus-jupyter` installed. Without options it installs the
+kernelspec system-wide; `--user` installs it for the current user only, and
+`--prefix <dir>` under a prefix (for example a virtual environment's `sys.prefix`).
+
 ## Features
 
-- **Persistent state** — variables and functions defined in one cell are available in all subsequent cells
+- **Persistent state** — variables and functions defined in one cell are available in all subsequent cells. This works by re-running every earlier successful cell, silently, before each new cell, so earlier cells' side effects (file writes, tool calls, network requests) happen again each time. A cell that raised an error is not kept.
 - **Tab completion** — keywords, builtins, stdlib modules, and user-defined names
 - **Hover docs** — inspect builtin functions and stdlib modules inline
-- **Multiline detection** — open braces trigger continuation mode automatically
+- **Multiline detection** — more open than closed `{`, `(` or `[` marks the input incomplete, so the console continues the line
 
 ## Requirements
 
 - Python ≥ 3.10
 - `nodus-lang >= 4.0.0`
 - `ipykernel >= 6.0`
+- `jupyter-client >= 7.0`
 
 ## Example
 
@@ -40,9 +47,21 @@ fn greet(name) {
 print(greet("Nodus"))
 ```
 
+Cell 2 prints:
+
+```text
+Hello, Nodus!
+```
+
+## Limits
+
+Cells run with no step, frame or time limit. An infinite loop can be stopped with
+Jupyter's interrupt; runaway recursion cannot, and ends the kernel
+([#1](https://github.com/Masterplanner25/nodus-jupyter/issues/1)).
+
 ## VS Code
 
-Works with VS Code notebooks via the [Nodus Language](https://marketplace.visualstudio.com/items?itemName=MasterplanInfiniteWeave.nodus-lang) extension. Select the Nodus kernel in the notebook kernel picker.
+Works in VS Code notebooks: once the kernelspec is installed, select the Nodus kernel in the notebook kernel picker (provided by VS Code's Jupyter extension). The [Nodus Language](https://marketplace.visualstudio.com/items?itemName=MasterplanInfiniteWeave.nodus-lang) extension highlights the cells, whose language is `nodus`.
 
 ## License
 
