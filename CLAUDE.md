@@ -59,9 +59,12 @@ run from the repo root, which puts `nodus_jupyter` on the path; started from any
 (a notebook in another directory), the kernel fails to import. `pip install -e .` into
 `.venv` would fix that.
 
-**There is no CI in this repo.** A local run, and Gate 10a at each nodus-lang release,
-are the only checks. Ruff is not configured and not clean (unused names in the tests and
-`live_test.py`).
+**CI** (`.github/workflows/ci.yml`) is one job named `test`: ruff 0.17.6 (rules stated in
+`pyproject.toml`), pytest on 3.10 (no skips allowed) and on 3.11-3.13, build plus
+`twine check`, then the built wheel installed in a fresh venv, its kernelspec written with
+`python -m nodus_jupyter install --prefix <venv>`, and `live_test.py` run against it from
+`/tmp`. That last step is the only check of the wire protocol. nodus-lang comes from PyPI,
+so CI also catches a nodus-lang release that breaks the internals this kernel uses.
 
 ## Version: two places
 
