@@ -66,14 +66,16 @@ run from the repo root, which puts `nodus_jupyter` on the path; started from any
 `/tmp`. That last step is the only check of the wire protocol. nodus-lang comes from PyPI,
 so CI also catches a nodus-lang release that breaks the internals this kernel uses.
 
-## Version: two places
+## Version: one place
 
-`pyproject.toml` (`version =`) and `nodus_jupyter/__init__.py` (`__version__`, which
-`kernel.py` reports as `implementation_version`). Nothing tests that they agree.
+`nodus_jupyter/__init__.py` (`__version__`, which `kernel.py` reports as
+`implementation_version`). `pyproject.toml` reads it (`dynamic = ["version"]`), and CI
+checks that the built wheel carries it.
 
 ## Release
 
-1. Bump both version places; run the suite and `live_test.py`.
+1. Bump `__version__`, move `[Unreleased]` in `CHANGELOG.md` to the new version, and run
+   the suite and `live_test.py`.
 2. PR to `master` and merge it.
 3. Clear `dist/`, then `python -m build` from a clean tree and
    `python -m twine check dist/*`.
@@ -85,13 +87,16 @@ so CI also catches a nodus-lang release that breaks the internals this kernel us
 
 ## Repo mechanics
 
-- **Default branch is `master`.** It is not protected, but changes still go through a
-  PR; the user merges. Commit with the
+- **Default branch is `master`, and it is protected** (since 2026-12-08): the `test`
+  check is required, the branch must be up to date, admins included, no force-push or
+  deletion. Every change goes through a PR; the user merges. Merged branches delete
+  themselves. Commit with the
   `Co-Authored-By: Claude <model you are running> <noreply@anthropic.com>` trailer.
 - A commit or PR body with `fix`/`close`/`resolve` before `#N` closes issue N on merge,
   even after "not". Only use them for issues the change resolves. Here `#1` is this
   repo's recursion issue; a nodus-lang issue needs `Masterplanner25/Nodus#N`.
-- There is no `CHANGELOG.md`.
+- `CHANGELOG.md` gets its `[Unreleased]` entry in the same PR as the change. It starts
+  after 0.1.0.
 - `Session Handoff Summary.md` at the root is gitignored: local notes on where work
   stopped, replaced each session, never committed.
 - Write files containing backslashes with the editor tools, not shell heredocs.

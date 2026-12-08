@@ -61,6 +61,24 @@ jobs:
           python -m build
           python -m twine check dist/*
 
+      # The wheel's metadata: an SPDX license with the LICENSE file shipped, and
+      # the version that pyproject.toml reads from nodus_jupyter/__init__.py.
+      - name: Check the wheel's metadata
+        run: |
+          python - <<'EOF'
+          import glob, re, zipfile
+          whl = glob.glob("dist/*.whl")[0]
+          with zipfile.ZipFile(whl) as z:
+              names = z.namelist()
+              meta = z.read(next(n for n in names if n.endswith(".dist-info/METADATA"))).decode()
+          src = open("nodus_jupyter/__init__.py", encoding="utf-8").read()
+          version = re.search(r'__version__ = "([^"]+)"', src).group(1)
+          assert "License-Expression: MIT" in meta, "no License-Expression: MIT"
+          assert any(n.endswith("licenses/LICENSE") for n in names), "LICENSE not in the wheel"
+          assert f"Version: {version}\n" in meta, f"wheel version is not {version}"
+          print("ok", whl, version)
+          EOF
+
       # The unit tests skip the wire protocol (they build NodusKernel with
       # __new__). This installs the wheel, writes the kernelspec with the
       # package's own `install` command, and drives a real kernel through
