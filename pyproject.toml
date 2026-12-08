@@ -1,14 +1,29 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=80"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "nodus-jupyter"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Jupyter kernel for the Nodus language"
+authors = [{ name = "Shawn Knight" }]
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
+keywords = ["nodus", "jupyter", "kernel", "notebook", "ipykernel"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Framework :: Jupyter",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+]
 dependencies = [
     "nodus-lang>=4.0.0",
     "ipykernel>=6.0",
@@ -21,6 +36,13 @@ dev = ["pytest>=7.0"]
 [project.urls]
 Homepage = "https://github.com/Masterplanner25/nodus-jupyter"
 Repository = "https://github.com/Masterplanner25/nodus-jupyter"
+Issues = "https://github.com/Masterplanner25/nodus-jupyter/issues"
+Changelog = "https://github.com/Masterplanner25/nodus-jupyter/blob/master/CHANGELOG.md"
+
+# The version is stated once, in nodus_jupyter/__init__.py, which the kernel
+# also reports as implementation_version.
+[tool.setuptools.dynamic]
+version = { attr = "nodus_jupyter.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["."]
