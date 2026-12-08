@@ -10,7 +10,7 @@ import jupyter_client
 
 def run_cell(kc, code, timeout=15):
     """Execute code and return (stdout, stderr, error)."""
-    msg_id = kc.execute(code)
+    kc.execute(code)
     stdout_parts = []
     stderr_parts = []
     error = None

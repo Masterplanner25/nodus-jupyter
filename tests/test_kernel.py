@@ -2,9 +2,8 @@
 directly, without requiring a live Jupyter server."""
 
 import sys
-import types
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 
 def _make_kernel() -> "NodusKernel":  # noqa: F821
@@ -116,7 +115,6 @@ class TestRunCell(unittest.TestCase):
     def test_error_does_not_bleed_partial_globals(self):
         # If a cell fails partway through, earlier defs in that cell
         # should not be visible (VM error rolls back the session cleanly).
-        before = set(self.kernel._cell_globals.keys())
         self.kernel._run_cell("let tmp_var = 1\nprint(no_such)\n")
         # tmp_var may or may not be in globals depending on execution order;
         # the important thing is _cell_globals is still a dict (not corrupted).
