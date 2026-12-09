@@ -8,6 +8,14 @@ the git log.
 
 ## [Unreleased]
 
+## [0.1.1] — 2026-12-08
+
+A patch: imports work in notebook cells (#7), runaway recursion cannot take the kernel
+down on any nodus-lang the dependency floor admits (#1), the kernel reports the
+nodus-lang version it runs (#4), and the packaging metadata is current. A local import
+now writes nodus-lang's `.nodus/` bytecode cache in the notebook's directory, as
+`nodus run` does.
+
 ### Changed
 
 - **Packaging metadata is current.** The license is an SPDX expression (`MIT`) with
@@ -39,3 +47,10 @@ the git log.
   attribute, was a hard-coded `"4.0"`. Both now come from the loaded nodus-lang's
   `nodus.support.version`, so a notebook's metadata records which version produced
   it.
+
+### Tooling
+
+- **CI.** The repository had none. One `test` job runs ruff, the suite on Python 3.10
+  to 3.13 and again at the `nodus-lang==4.0.0` floor, builds the distribution with
+  `twine check` and a metadata check, and runs `live_test.py` against a real kernel
+  from the built wheel.

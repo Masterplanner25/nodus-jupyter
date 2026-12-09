@@ -53,6 +53,17 @@ jobs:
             python$v -m pytest -q
           done
 
+      # The lowest nodus-lang pyproject.toml admits. The kernel uses nodus-lang
+      # internals, so the floor is a claim to test, not assume. 4.0.0 is also
+      # the version where a VM had no call-depth cap, so #1's fix is exercised
+      # for real here. Runs on 3.11, after its own run against current
+      # nodus-lang above.
+      - name: Pytest (3.11) at the nodus-lang floor, 4.0.0
+        run: |
+          python3.11 -m pip install --quiet "nodus-lang==4.0.0"
+          python3.11 -c "import nodus; assert nodus.__version__ == '4.0.0', nodus.__version__"
+          python3.11 -m pytest -q
+
       # The release uploads these files as built, so check here that they
       # build and that PyPI will accept the metadata.
       - name: Build and check the distribution

@@ -214,9 +214,11 @@ class TestCallDepthCap(unittest.TestCase):
     def test_cap_does_not_rely_on_the_vm_default(self):
         # nodus-lang 4.0.0 to 5.0.2, which the dependency floor admits, built a
         # VM with no depth cap. Simulate that default; the kernel must set its own.
+        # create=True: before 5.0.3 vm.py had no MAX_STACK_DEPTH to patch, and CI
+        # runs this suite against the 4.0.0 floor too.
         from unittest.mock import patch
 
-        with patch("nodus.vm.vm.MAX_STACK_DEPTH", None):
+        with patch("nodus.vm.vm.MAX_STACK_DEPTH", None, create=True):
             _, _, error = _make_kernel()._run_cell(self.BOUNDED)
         self.assertIsNotNone(error)
         self.assertIn("Call stack overflow", error)

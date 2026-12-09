@@ -61,7 +61,7 @@ request, and nothing merges until the `test` check passes on a branch up to date
 4. Bump the version only in a release, and only in `nodus_jupyter/__init__.py`:
    `pyproject.toml` reads it from there.
 5. Open a pull request saying what changes and why. CI (`.github/workflows/ci.yml`) runs
-   the `test` job: ruff, pytest on Python 3.10 (failing on any skip) and on 3.11-3.13, a
+   the `test` job: ruff, pytest on Python 3.10 (failing on any skip) and on 3.11-3.13, again at the nodus-lang 4.0.0 floor, a
    build checked with `twine check`, and `live_test.py` against the built wheel in a
    fresh virtual environment.
 

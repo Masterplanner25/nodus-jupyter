@@ -74,7 +74,7 @@ run from the repo root, which puts `nodus_jupyter` on the path; started from any
 `.venv` would fix that.
 
 **CI** (`.github/workflows/ci.yml`) is one job named `test`: ruff 0.17.6 (rules stated in
-`pyproject.toml`), pytest on 3.10 (no skips allowed) and on 3.11-3.13, build plus
+`pyproject.toml`), pytest on 3.10 (no skips allowed) and on 3.11-3.13, again on 3.11 at the `nodus-lang==4.0.0` floor, build plus
 `twine check`, then the built wheel installed in a fresh venv, its kernelspec written with
 `python -m nodus_jupyter install --prefix <venv>`, and `live_test.py` run against it from
 `/tmp`. That last step is the only check of the wire protocol. nodus-lang comes from PyPI,
