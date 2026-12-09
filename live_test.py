@@ -10,7 +10,7 @@ import jupyter_client
 
 def run_cell(kc, code, timeout=15):
     """Execute code and return (stdout, stderr, error)."""
-    kc.execute(code)
+    msg_id = kc.execute(code)
     stdout_parts = []
     stderr_parts = []
     error = None
@@ -20,6 +20,10 @@ def run_cell(kc, code, timeout=15):
         try:
             msg = kc.get_iopub_msg(timeout=1.0)
         except queue.Empty:
+            continue
+        # Skip messages from other requests, such as the busy/idle status of
+        # the kernel_info request above, which would otherwise end this cell.
+        if msg["parent_header"].get("msg_id") != msg_id:
             continue
         mt = msg["msg_type"]
         content = msg["content"]
@@ -61,8 +65,21 @@ def main():
         km.shutdown_kernel()
         sys.exit(1)
 
-    print("Kernel ready. Running tests...\n")
     all_pass = True
+
+    # --- Test 0: kernel_info_reply names the running nodus-lang (#4) ---
+    print("Test 0: kernel_info_reply language version")
+    from nodus.support.version import __version__ as nodus_version
+
+    reply = kc.kernel_info(reply=True, timeout=15)["content"]
+    lang_version = reply["language_info"].get("version")
+    all_pass &= check(
+        f"language_info.version is {nodus_version}",
+        lang_version == nodus_version,
+        repr(lang_version),
+    )
+
+    print("\nKernel ready. Running tests...\n")
 
     # --- Test 1: Simple expression ---
     print("Test 1: Simple expression")

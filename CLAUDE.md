@@ -31,8 +31,10 @@ no call to nodus-lang's `configure_vm_limits()`). An infinite loop is recoverabl
 Jupyter's interrupt; **runaway recursion is not**, and kills the kernel. That is open
 issue #1.
 
-`language_version` in `kernel.py` is the literal `"4.0"` and is not derived from the
-installed nodus-lang.
+`language_info["version"]` (what `kernel_info_reply` sends) and `language_version` are
+both `nodus.support.version.__version__`, the nodus-lang code actually loaded (#4). Not
+`importlib.metadata`: in nodus-lang's `.venv` the editable install's metadata says
+6.1.0 while the code is 6.4.0.
 
 ## Running and testing
 

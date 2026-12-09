@@ -8,6 +8,8 @@ from typing import cast
 
 from ipykernel.kernelbase import Kernel
 
+from nodus.support.version import __version__ as _NODUS_LANG_VERSION
+
 from nodus_jupyter import __version__
 from nodus_jupyter._completions import completions_for, inspect_token
 
@@ -21,9 +23,14 @@ class NodusKernel(Kernel):
     implementation = "nodus_jupyter"
     implementation_version = __version__
     language = "nodus"
-    language_version = "4.0"
+    # The nodus-lang that runs the cells, read from the code itself rather than
+    # from installed metadata, which an editable install can leave stale (#4).
+    # Protocol 5.x sends only language_info["version"]; language_version is the
+    # older attribute, kept equal to it.
+    language_version = _NODUS_LANG_VERSION
     language_info = {
         "name": "nodus",
+        "version": _NODUS_LANG_VERSION,
         "mimetype": "text/x-nodus",
         "file_extension": ".nd",
         "pygments_lexer": "text",
