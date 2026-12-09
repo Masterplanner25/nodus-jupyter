@@ -10,9 +10,9 @@ JupyterLab, Jupyter Notebook and VS Code notebooks. Published to **PyPI** as
 - It depends on **`nodus-lang>=4.0.0`**, `ipykernel>=6.0` and `jupyter-client>=7.0`.
   The language lives at `C:\dev\Coding Language` (repo `Masterplanner25/Nodus`); its
   `CLAUDE.md` is the authority on the runtime and `.nd` syntax.
-- It uses **nodus-lang internals, not the embedding API**: `ModuleLoader.compile_only`,
-  `nodus.compiler.compiler.normalize_bytecode` and a bare `nodus.vm.vm.VM`, imported
-  inside `_run_cell`. A refactor of any of them breaks this kernel with no public API
+- It uses **nodus-lang internals, not the embedding API**: a `nodus.vm.vm.VM` and a
+  `ModuleLoader` that owns it, calling `load_module_from_source` (the path `nodus run`
+  takes), imported inside `_run_cell`. A refactor of any of them breaks this kernel with no public API
   having changed.
 - It is a **registered dependent**: nodus-lang's release Gate 10a runs this suite
   (`tools/nodus_lang_dependents.json` there).
@@ -25,6 +25,14 @@ sentinel `print`, then the new cell, and returns only the output after the senti
 is how functions from earlier cells stay callable without rewriting bytecode addresses.
 Consequences: earlier cells' side effects run again on every cell, and a cell that
 raised is not added to the session.
+
+The combined source is loaded with `ModuleLoader(vm=...).load_module_from_source`, so
+imports are loaded and bound before the cell runs, and an import in an earlier cell
+stays bound in later ones. **Do not go back to `ModuleLoader.compile_only`**: it compiles
+the importing code only, and every imported name was undefined at run time (#7; nodus-lang's
+`nodus dap` has the same defect, Masterplanner25/Nodus#1179). Relative imports resolve from
+the kernel's working directory, and importing a local file writes nodus-lang's bytecode
+cache under `.nodus/` there, as `nodus run` does.
 
 The VM is constructed with **no limits** (no `max_frames`, `max_steps` or deadline, and
 no call to nodus-lang's `configure_vm_limits()`). An infinite loop is recoverable with

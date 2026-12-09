@@ -34,7 +34,7 @@ whichever interpreter ran it.
 
 ## Code rules
 
-- The kernel uses nodus-lang internals (`ModuleLoader`, `normalize_bytecode`, `VM`),
+- The kernel uses nodus-lang internals (`ModuleLoader.load_module_from_source`, `VM`),
   not the embedding API, so a nodus-lang release can break the kernel without any public
   API changing. CI installs nodus-lang from PyPI to catch that.
 - The language version the kernel reports comes from `nodus.support.version`, the code

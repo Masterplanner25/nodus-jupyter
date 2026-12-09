@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import io
+import os
 from contextlib import redirect_stderr, redirect_stdout
-from typing import cast
 
 from ipykernel.kernelbase import Kernel
 
@@ -62,7 +62,7 @@ class NodusKernel(Kernel):
         is returned.  This ensures functions defined in earlier cells remain
         callable without requiring bytecode-level address rewriting.
         """
-        from nodus.compiler.compiler import normalize_bytecode
+        from nodus.runtime.diagnostics import LangSyntaxError
         from nodus.runtime.module_loader import ModuleLoader
         from nodus.vm.vm import VM
 
@@ -72,19 +72,18 @@ class NodusKernel(Kernel):
         else:
             full_source = code
 
-        try:
-            loader = ModuleLoader(project_root=None)
-            raw_bytecode, functions, code_locs = loader.compile_only(
-                full_source, module_name="<cell>"
-            )
-            _, instructions = normalize_bytecode(raw_bytecode)
-        except Exception as exc:
-            return "", "", f"Compile error: {exc}"
-
         stdout_buf = io.StringIO()
         stderr_buf = io.StringIO()
 
-        child_vm = VM(cast(list, instructions), functions, code_locs=code_locs)
+        # #7: load the cell the way `nodus run` loads a file, through
+        # load_module_from_source on a loader that owns the VM. That path loads
+        # each import and binds its names before the cell's own code runs.
+        # ModuleLoader.compile_only, used before, compiles the importing code
+        # only, so every imported name was undefined at run time. Relative
+        # imports resolve from the kernel's working directory, which Jupyter
+        # sets to the notebook's directory.
+        child_vm = VM([], {}, code_locs=[])
+        loader = ModuleLoader(project_root=None, vm=child_vm)
 
         def _split_output(raw: str) -> str:
             if not self._session_source:
@@ -94,13 +93,17 @@ class NodusKernel(Kernel):
 
         try:
             with redirect_stdout(stdout_buf), redirect_stderr(stderr_buf):
-                child_vm.run()
+                loader.load_module_from_source(
+                    full_source, module_name="<cell>", base_dir=os.getcwd()
+                )
 
             self._cell_globals = dict(child_vm.globals)
             self._session_source.append(code)
 
             return _split_output(stdout_buf.getvalue()), stderr_buf.getvalue(), None
 
+        except (LangSyntaxError, SyntaxError) as exc:
+            return "", "", f"Compile error: {exc}"
         except Exception as exc:
             return (
                 _split_output(stdout_buf.getvalue()),

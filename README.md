@@ -22,6 +22,7 @@ kernelspec system-wide; `--user` installs it for the current user only, and
 ## Features
 
 - **Persistent state** — variables and functions defined in one cell are available in all subsequent cells. This works by re-running every earlier successful cell, silently, before each new cell, so earlier cells' side effects (file writes, tool calls, network requests) happen again each time. A cell that raised an error is not kept.
+- **Imports** — `import "std:strings" as s`, `import "./helper.nd" as h` and flat `import "./helper.nd"` work as they do under `nodus run`, and stay bound in later cells. A relative path resolves from the notebook's directory (the kernel's working directory), and importing a local file writes nodus-lang's bytecode cache under `.nodus/` there, as `nodus run` does.
 - **Tab completion** — keywords, builtins, stdlib modules, and user-defined names
 - **Hover docs** — inspect builtin functions and stdlib modules inline
 - **Multiline detection** — more open than closed `{`, `(` or `[` marks the input incomplete, so the console continues the line

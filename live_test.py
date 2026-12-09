@@ -122,6 +122,14 @@ def main():
     stdout, _, error = run_cell(kc, "let m = {\"a\": 99}\nprint(m[\"a\"])\n")
     all_pass &= check("map access", "99" in stdout, repr(stdout))
 
+    # --- Test 7: Imports bind, and stay bound in later cells (#7) ---
+    print("\nTest 7: Imports")
+    stdout, _, error = run_cell(kc, "import \"std:strings\" as s\nprint(s.upper(\"abc\"))\n")
+    all_pass &= check("no error", error is None, error)
+    all_pass &= check("imported function ran", "ABC" in stdout, repr(stdout))
+    stdout, _, error = run_cell(kc, "print(s.lower(\"XYZ\"))\n")
+    all_pass &= check("import still bound in the next cell", "xyz" in stdout, repr(stdout))
+
     # --- Done ---
     print(f"\n{'='*40}")
     print(f"Result: {'ALL PASS' if all_pass else 'SOME FAILURES'}")

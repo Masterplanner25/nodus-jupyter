@@ -17,6 +17,15 @@ the git log.
 
 ### Fixed
 
+- **#7: imports work in a notebook cell.** No import did before: a stdlib module with an
+  alias, a local file with an alias and a flat import of a local file all compiled and
+  then failed with `Undefined variable` or `Undefined function`, because the kernel
+  compiled cells with `ModuleLoader.compile_only`, which does not load imports. Cells now
+  load through `load_module_from_source`, as `nodus run` does. An import in one cell stays
+  bound in later cells. Relative paths resolve from the notebook's directory, and
+  importing a local file now writes nodus-lang's bytecode cache under `.nodus/` there.
+  An import that is not found is reported without the `Compile error:` prefix it had.
+
 - **#4: `kernel_info_reply` reports the nodus-lang version that runs the cells.**
   `language_info` had no `version`, so under messaging protocol 5.x the reply carried
   no language version at all, and the only version string, the `language_version`
