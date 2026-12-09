@@ -1,7 +1,9 @@
 """Tests for NodusKernel — exercises _run_cell and do_complete/do_inspect
 directly, without requiring a live Jupyter server."""
 
+import os
 import sys
+import tempfile
 import unittest
 from unittest.mock import MagicMock
 
@@ -119,6 +121,68 @@ class TestRunCell(unittest.TestCase):
         # tmp_var may or may not be in globals depending on execution order;
         # the important thing is _cell_globals is still a dict (not corrupted).
         self.assertIsInstance(self.kernel._cell_globals, dict)
+
+
+class TestImports(unittest.TestCase):
+    """#7: every import form `nodus run` accepts works in a cell.
+
+    Each test runs in a fresh directory holding helper.nd, which is where a
+    relative import resolves from: the kernel's working directory.
+    """
+
+    def setUp(self):
+        self._old_cwd = os.getcwd()
+        self._tmp = tempfile.TemporaryDirectory()
+        os.chdir(self._tmp.name)
+        with open("helper.nd", "w", encoding="utf-8") as fh:
+            fh.write("fn twice(x) {\n    return x * 2\n}\n")
+        self.kernel = _make_kernel()
+
+    def tearDown(self):
+        os.chdir(self._old_cwd)
+        self._tmp.cleanup()
+
+    # closes: #7
+    def test_stdlib_import_with_alias(self):
+        stdout, _, error = self.kernel._run_cell(
+            'import "std:strings" as s\nprint(s.upper("abc"))\n'
+        )
+        self.assertIsNone(error)
+        self.assertEqual(stdout, "ABC\n")
+
+    # closes: #7
+    def test_local_file_import_with_alias(self):
+        stdout, _, error = self.kernel._run_cell(
+            'import "./helper.nd" as h\nprint(h.twice(21))\n'
+        )
+        self.assertIsNone(error)
+        self.assertIn("42", stdout)
+
+    # closes: #7
+    def test_flat_local_file_import(self):
+        stdout, _, error = self.kernel._run_cell('import "./helper.nd"\nprint(twice(21))\n')
+        self.assertIsNone(error)
+        self.assertIn("42", stdout)
+
+    # closes: #7
+    def test_import_stays_bound_in_later_cells(self):
+        _, _, error = self.kernel._run_cell(
+            'import "std:strings" as s\nimport "./helper.nd" as h\n'
+        )
+        self.assertIsNone(error)
+        stdout, _, error = self.kernel._run_cell('print(s.upper("x"))\n')
+        self.assertIsNone(error)
+        self.assertEqual(stdout, "X\n")
+        stdout, _, error = self.kernel._run_cell("print(h.twice(4))\n")
+        self.assertIsNone(error)
+        self.assertIn("8", stdout)
+        self.assertIn("s", self.kernel._cell_globals)
+
+    def test_missing_import_is_an_error_and_not_kept(self):
+        _, _, error = self.kernel._run_cell('import "./nope.nd" as n\n')
+        self.assertIsNotNone(error)
+        self.assertIn("nope.nd", error)
+        self.assertEqual(self.kernel._session_source, [])
 
 
 class TestDoExecute(unittest.TestCase):
