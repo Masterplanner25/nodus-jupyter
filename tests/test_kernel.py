@@ -220,5 +220,15 @@ class TestDoIsComplete(unittest.TestCase):
         self.assertEqual(result["status"], "complete")
 
 
+class TestKernelInfo(unittest.TestCase):
+    # closes: #4
+    def test_language_version_is_the_running_nodus_lang(self):
+        from nodus.support.version import __version__ as running
+
+        info = type(_make_kernel()).kernel_info.fget(_make_kernel())
+        self.assertEqual(info["language_info"]["version"], running)
+        self.assertEqual(type(_make_kernel()).language_version, running)
+
+
 if __name__ == "__main__":
     unittest.main()

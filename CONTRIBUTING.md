@@ -36,9 +36,13 @@ whichever interpreter ran it.
 
 - The kernel uses nodus-lang internals (`ModuleLoader`, `normalize_bytecode`, `VM`),
   not the embedding API, so a nodus-lang release can break the kernel without any public
-  API changing. CI installs nodus-lang from PyPI to catch that. They are imported inside
-  `_run_cell`, so importing the kernel module (and completion, which needs no
-  nodus-lang) does not load the compiler.
+  API changing. CI installs nodus-lang from PyPI to catch that.
+- The language version the kernel reports comes from `nodus.support.version`, the code
+  that runs the cells, not from installed package metadata, which an editable install
+  can leave stale.
+- `live_test.py` matches IOPub messages to its own request by
+  `parent_header.msg_id`. Any request it adds (such as `kernel_info`) sends its own
+  busy and idle status there.
 - A cell's output is everything after the sentinel `print` that separates the replayed
   earlier cells from the new one. Anything that changes how cells are joined has to keep
   that boundary.
