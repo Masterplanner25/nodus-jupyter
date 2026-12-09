@@ -34,10 +34,14 @@ the importing code only, and every imported name was undefined at run time (#7; 
 the kernel's working directory, and importing a local file writes nodus-lang's bytecode
 cache under `.nodus/` there, as `nodus run` does.
 
-The VM is constructed with **no limits** (no `max_frames`, `max_steps` or deadline, and
-no call to nodus-lang's `configure_vm_limits()`). An infinite loop is recoverable with
-Jupyter's interrupt; **runaway recursion is not**, and kills the kernel. That is open
-issue #1.
+The VM's only limit is the **call-depth cap**: `_run_cell` sets `max_frames` to
+nodus-lang's `MAX_STACK_DEPTH` (10,000) itself (#1). A `VM` has defaulted to that since
+nodus-lang 5.0.3, but the floor admits 4.x, where it was uncapped and runaway recursion
+grew until the OS killed the kernel. `test_cap_does_not_rely_on_the_vm_default` patches
+the default to `None` to prove the kernel sets its own. **No `max_steps` or deadline, by
+the user's choice** (2026-12-08): long cells are legitimate, and Jupyter's interrupt stops
+an infinite loop. Cells keep `nodus run`'s permissions (subprocess, network,
+environment); denying them was considered for #1 and declined.
 
 `language_info["version"]` (what `kernel_info_reply` sends) and `language_version` are
 both `nodus.support.version.__version__`, the nodus-lang code actually loaded (#4). Not

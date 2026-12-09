@@ -130,6 +130,13 @@ def main():
     stdout, _, error = run_cell(kc, "print(s.lower(\"XYZ\"))\n")
     all_pass &= check("import still bound in the next cell", "xyz" in stdout, repr(stdout))
 
+    # --- Test 8: Runaway recursion is an error; the kernel survives (#1) ---
+    print("\nTest 8: Runaway recursion")
+    _, _, error = run_cell(kc, "fn f(n) {\n    return f(n + 1)\n}\nf(0)\n")
+    all_pass &= check("stack overflow reported", error is not None and "overflow" in error, repr(error))
+    stdout, _, error = run_cell(kc, "print(\"survived\")\n")
+    all_pass &= check("kernel still alive", "survived" in stdout, repr(stdout))
+
     # --- Done ---
     print(f"\n{'='*40}")
     print(f"Result: {'ALL PASS' if all_pass else 'SOME FAILURES'}")
