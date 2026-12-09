@@ -56,9 +56,10 @@ Hello, Nodus!
 
 ## Limits
 
-Cells run with no step, frame or time limit. An infinite loop can be stopped with
-Jupyter's interrupt; runaway recursion cannot, and ends the kernel
-([#1](https://github.com/Masterplanner25/nodus-jupyter/issues/1)).
+Call depth is capped at 10,000 frames, the same cap as `nodus run`: runaway recursion
+stops the cell with `Call stack overflow`, and the kernel and its session survive.
+Cells have no step or time limit, because long-running cells are legitimate. Stop an
+infinite loop with Jupyter's interrupt.
 
 ## VS Code
 

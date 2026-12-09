@@ -17,6 +17,13 @@ the git log.
 
 ### Fixed
 
+- **#1: runaway recursion in a cell is an error, not a dead kernel, on every nodus-lang
+  the dependency floor admits.** The kernel now caps call depth at nodus-lang's
+  `MAX_STACK_DEPTH` (10,000 frames, the `nodus run` cap) itself. With nodus-lang 5.0.3 or
+  later a VM already had that cap by default, so the cell stopped with `Call stack
+  overflow`; with 4.0.0 to 5.0.2 recursion grew until the OS killed the kernel and the
+  session with it. Cells still have no step or time limit.
+
 - **#7: imports work in a notebook cell.** No import did before: a stdlib module with an
   alias, a local file with an alias and a flat import of a local file all compiled and
   then failed with `Undefined variable` or `Undefined function`, because the kernel

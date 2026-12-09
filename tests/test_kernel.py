@@ -185,6 +185,43 @@ class TestImports(unittest.TestCase):
         self.assertEqual(self.kernel._session_source, [])
 
 
+class TestCallDepthCap(unittest.TestCase):
+    """#1: runaway recursion is an error, not a dead kernel."""
+
+    # Recursion that stops by itself at 20,000 frames, twice the cap: without
+    # the cap it returns normally, so the test can fail without exhausting memory.
+    BOUNDED = (
+        "fn f(n) {\n"
+        "    if (n > 20000) {\n"
+        "        return n\n"
+        "    }\n"
+        "    return f(n + 1)\n"
+        "}\n"
+        "print(f(0))\n"
+    )
+
+    # closes: #1
+    def test_runaway_recursion_is_an_error_and_the_kernel_survives(self):
+        kernel = _make_kernel()
+        _, _, error = kernel._run_cell("fn f(n) {\n    return f(n + 1)\n}\nf(0)\n")
+        self.assertIsNotNone(error)
+        self.assertIn("Call stack overflow", error)
+        stdout, _, error = kernel._run_cell('print("alive")\n')
+        self.assertIsNone(error)
+        self.assertEqual(stdout, "alive\n")
+
+    # closes: #1
+    def test_cap_does_not_rely_on_the_vm_default(self):
+        # nodus-lang 4.0.0 to 5.0.2, which the dependency floor admits, built a
+        # VM with no depth cap. Simulate that default; the kernel must set its own.
+        from unittest.mock import patch
+
+        with patch("nodus.vm.vm.MAX_STACK_DEPTH", None):
+            _, _, error = _make_kernel()._run_cell(self.BOUNDED)
+        self.assertIsNotNone(error)
+        self.assertIn("Call stack overflow", error)
+
+
 class TestDoExecute(unittest.TestCase):
     def setUp(self):
         self.kernel = _make_kernel()

@@ -64,6 +64,7 @@ class NodusKernel(Kernel):
         """
         from nodus.runtime.diagnostics import LangSyntaxError
         from nodus.runtime.module_loader import ModuleLoader
+        from nodus.support.config import MAX_STACK_DEPTH
         from nodus.vm.vm import VM
 
         if self._session_source:
@@ -83,6 +84,15 @@ class NodusKernel(Kernel):
         # imports resolve from the kernel's working directory, which Jupyter
         # sets to the notebook's directory.
         child_vm = VM([], {}, code_locs=[])
+        # #1: cap call depth at the CLI's limit, so runaway recursion raises
+        # "Call stack overflow" instead of growing the frame list until the OS
+        # kills the kernel (Nodus frames live on the heap, so Python's recursion
+        # limit never fires). A VM has defaulted to this cap since nodus-lang
+        # 5.0.3; set here so it holds on 4.0.0-5.0.2 too, which the dependency
+        # floor admits, and if that default ever changes. No step limit or
+        # deadline: long-running cells are legitimate, and Jupyter's interrupt
+        # stops a loop.
+        child_vm.max_frames = MAX_STACK_DEPTH
         loader = ModuleLoader(project_root=None, vm=child_vm)
 
         def _split_output(raw: str) -> str:
